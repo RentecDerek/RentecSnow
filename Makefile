@@ -1,7 +1,10 @@
-.PHONY: install uninstall start stop restart status
+.PHONY: install build uninstall start stop restart status
 
 install:
-	@bash scripts/install.sh
+	@bash scripts/install.sh install
+
+build:
+	@bash scripts/install.sh build
 
 uninstall:
 	@bash scripts/install.sh uninstall

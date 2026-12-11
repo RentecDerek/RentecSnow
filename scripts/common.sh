@@ -26,7 +26,7 @@ platform() {
     esac
 }
 
-PLATFORM=$(platform)
+PLATFORM=${RENTECSNOW_PLATFORM:-$(platform)}
 
 wsl_setup() {
     [ -n "${WINDOWS_ROOT:-}" ] && return
