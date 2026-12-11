@@ -2,3 +2,4 @@ RentecSnow text eol=lf
 Makefile text eol=lf
 *.sh text eol=lf
 *.ico binary
+install.ps1 text eol=crlf
