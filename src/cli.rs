@@ -2,9 +2,19 @@ use crate::config::{SnowLayer, parse_color};
 use clap::Parser;
 
 #[derive(Parser, Clone)]
-#[command(name = "hyprsnow", version)]
-#[command(about = "Snow overlay for Wayland/Hyprland")]
-#[command(after_help = "Flags override ~/.config/hypr/hyprsnow.lua, also after a hot reload.")]
+#[command(name = "rentecsnow", version)]
+#[cfg_attr(not(windows), command(about = "Snow overlay for Wayland/Hyprland"))]
+#[cfg_attr(
+    not(windows),
+    command(after_help = "Flags override ~/.config/hypr/hyprsnow.lua, also after a hot reload.")
+)]
+#[cfg_attr(windows, command(about = "Snow overlay for Windows"))]
+#[cfg_attr(
+    windows,
+    command(
+        after_help = "Flags override %APPDATA%\\RentecSnow\\rentecsnow.lua, also after a hot reload."
+    )
+)]
 pub struct Args {
     /// Snow intensity (1-10)
     #[arg(long, value_parser = clap::value_parser!(u8).range(1..=10))]
@@ -94,4 +104,18 @@ pub struct Args {
     /// Without this, flakes are drawn by hyprsnow
     #[arg(long, num_args(1..), value_name = "PATH")]
     pub image_path: Option<Vec<String>>,
+
+    /// Stop the RentecSnow that is already running
+    #[cfg(windows)]
+    #[arg(long)]
+    pub quit: bool,
+
+    /// Start RentecSnow when you sign in to Windows: on or off
+    #[cfg(windows)]
+    #[arg(long, value_name = "on|off", value_parser = ["on", "off"])]
+    pub start_with_windows: Option<String>,
+
+    #[cfg(windows)]
+    #[arg(long, hide = true)]
+    pub debug_desktop: bool,
 }

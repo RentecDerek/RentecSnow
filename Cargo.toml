@@ -1,27 +1,65 @@
 [package]
-name = "hyprsnow"
+name = "rentecsnow"
 version = "1.0.4"
 edition = "2024"
 authors = ["Alex Spinu"]
-description = "Configurable snow overlay for Hyprland, with wind, depth and snow that piles up on your windows"
-keywords = ["hyprland", "snow", "effect", "lua"]
+description = "Configurable snow overlay for Windows and Hyprland, with wind, depth and snow that piles up on your windows"
+keywords = ["windows", "hyprland", "snow", "effect", "lua"]
 categories = ["graphics", "command-line-utilities"]
-documentation = "https://github.com/spinualexandru/hyprsnow#readme"
-repository = "https://github.com/spinualexandru/hyprsnow"
+documentation = "https://github.com/RentecDerek/RentecSnow#readme"
+repository = "https://github.com/RentecDerek/RentecSnow"
 license = "MIT"
 
 [dependencies]
-iced = { version = "0.14.0", features = ["canvas", "smol", "image"] }
-iced_layershell = "0.19.1"
 clap = { version = "4.6.10", features = ["derive"] }
-serde_json = "1.0.157"
 mlua = { version = "0.12.3", features = ["lua55", "vendored"] }
 notify = "9.0.0"
+
+[target.'cfg(not(windows))'.dependencies]
+iced = { version = "0.14.0", features = ["canvas", "smol", "image"] }
+iced_layershell = "0.19.1"
+serde_json = "1.0.157"
 # iced_exdevtools 0.19.1 (pulled in by iced_layershell 0.19.1) fails to compile against
 # winit-core >= 0.31.0-beta.3, where NativeKeyCode became #[non_exhaustive]. Pin until upstream fixes it.
 winit-core = "=0.31.0-beta.2"
 winit-common = "=0.31.0-beta.2"
 
+[target.'cfg(windows)'.dependencies]
+windows-numerics = "0.2"
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_DirectComposition",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Imaging",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Console",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+embed-resource = "3.0.12"
+
 [[bin]]
-name = "hyprsnow"
+name = "rentecsnow"
 path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

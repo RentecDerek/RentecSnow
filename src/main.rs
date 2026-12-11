@@ -1,15 +1,23 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+#[cfg(not(windows))]
 mod app;
 mod cli;
 mod config;
+#[cfg(not(windows))]
 mod hyprland;
+#[cfg(not(windows))]
 mod render;
 mod sim;
 mod sprites;
+#[cfg(windows)]
+mod win;
 
-use clap::Parser;
-use iced_layershell::settings::{LayerShellSettings, Settings, StartMode};
-
+#[cfg(not(windows))]
 fn main() -> Result<(), iced_layershell::Error> {
+    use clap::Parser;
+    use iced_layershell::settings::{LayerShellSettings, Settings, StartMode};
+
     let config = config::load(cli::Args::parse());
 
     iced_layershell::daemon(
@@ -33,4 +41,9 @@ fn main() -> Result<(), iced_layershell::Error> {
         ..Default::default()
     })
     .run()
+}
+
+#[cfg(windows)]
+fn main() {
+    win::run();
 }

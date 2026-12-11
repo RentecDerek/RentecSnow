@@ -1,4 +1,5 @@
 use crate::cli::Args;
+#[cfg(not(windows))]
 use iced::futures::channel::mpsc::{UnboundedReceiver, unbounded};
 use mlua::{Lua, Value};
 use notify::{Event, EventKind, RecursiveMode, Watcher};
@@ -146,7 +147,7 @@ impl SnowConfig {
         self.melt_time = finite(self.melt_time, defaults.melt_time).clamp(1.0, 86_400.0);
         self.cursor_radius = finite(self.cursor_radius, defaults.cursor_radius).clamp(10.0, 1000.0);
         self.fps = self.fps.min(1000);
-        let home = std::env::var("HOME").ok();
+        let home = home_dir();
         self.image_paths = self
             .image_paths
             .filter(|paths| !paths.is_empty())
@@ -162,18 +163,28 @@ impl SnowConfig {
 
 /// Replaces a leading `~` with the home directory, as a shell would. Lua strings and quoted
 /// command line arguments reach us unexpanded. `~user` and paths without a home are left alone.
+fn home_dir() -> Option<String> {
+    let variable = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    std::env::var(variable).ok()
+}
+
 fn expand_home(path: String, home: Option<&str>) -> String {
     let Some(home) = home.filter(|home| !home.is_empty()) else {
         return path;
     };
     match path.strip_prefix('~') {
         Some("") => home.to_string(),
-        Some(rest) if rest.starts_with('/') => format!("{}{rest}", home.trim_end_matches('/')),
+        Some(rest) if rest.starts_with('/') || (cfg!(windows) && rest.starts_with('\\')) => {
+            format!("{}{rest}", home.trim_end_matches(['/', '\\']))
+        }
         _ => path,
     }
 }
 
+#[cfg(not(windows))]
 const CONFIG_FILE: &str = "hyprsnow.lua";
+#[cfg(windows)]
+const CONFIG_FILE: &str = "rentecsnow.lua";
 const LEGACY_CONFIG_FILE: &str = "hyprsnow.conf";
 
 const KNOWN_KEYS: &[&str] = &[
@@ -202,6 +213,15 @@ const KNOWN_KEYS: &[&str] = &[
     "monitors",
 ];
 
+#[cfg(windows)]
+fn config_dir() -> PathBuf {
+    let roaming = std::env::var("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(home_dir().unwrap_or_default()).join("AppData\\Roaming"));
+    roaming.join("RentecSnow")
+}
+
+#[cfg(not(windows))]
 fn config_dir() -> PathBuf {
     let config_home = std::env::var("XDG_CONFIG_HOME")
         .map(PathBuf::from)
@@ -213,7 +233,7 @@ fn config_dir() -> PathBuf {
     config_home.join("hypr")
 }
 
-fn config_path() -> PathBuf {
+pub fn config_path() -> PathBuf {
     config_dir().join(CONFIG_FILE)
 }
 
@@ -224,6 +244,18 @@ static OVERRIDES: OnceLock<Args> = OnceLock::new();
 /// The config [`load`] returned, for the watcher to compare the first reload against.
 static STARTUP: OnceLock<SnowConfig> = OnceLock::new();
 
+#[cfg(windows)]
+pub static PROBLEMS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn report(problem: &str) {
+    eprintln!("hyprsnow: {problem}");
+    #[cfg(windows)]
+    PROBLEMS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .push(problem.to_string());
+}
+
 /// Loads the config at startup. Falls back to defaults if the file is missing or invalid.
 pub fn load(args: Args) -> SnowConfig {
     let args = OVERRIDES.get_or_init(|| args);
@@ -231,7 +263,7 @@ pub fn load(args: Args) -> SnowConfig {
 
     let mut config = if path.exists() {
         load_config_file(&path).unwrap_or_else(|e| {
-            eprintln!("hyprsnow: {e}");
+            report(&e);
             eprintln!("hyprsnow: Using default config");
             SnowConfig::default()
         })
@@ -542,7 +574,7 @@ fn watch(path: PathBuf, mut current: Option<SnowConfig>, mut emit: impl FnMut(Sn
         let mut config = match load_config_file(&path) {
             Ok(config) => config,
             Err(e) => {
-                eprintln!("hyprsnow: {e}");
+                report(&e);
                 continue;
             }
         };
@@ -561,7 +593,20 @@ fn watch(path: PathBuf, mut current: Option<SnowConfig>, mut emit: impl FnMut(Sn
     }
 }
 
+#[cfg(windows)]
+pub fn changes() -> mpsc::Receiver<SnowConfig> {
+    let (sender, receiver) = mpsc::channel();
+    let current = STARTUP.get().cloned();
+    thread::spawn(move || {
+        watch(config_path(), current, move |config| {
+            sender.send(config).is_ok()
+        })
+    });
+    receiver
+}
+
 /// A stream with the new config every time the config file changes.
+#[cfg(not(windows))]
 pub fn changes() -> UnboundedReceiver<SnowConfig> {
     let (sender, receiver) = unbounded();
     // Start from what the app is running with, so that a save which changes nothing is not
@@ -709,6 +754,7 @@ mod tests {
         assert_eq!(config.image_paths, None);
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_symlinked_config_reloads_and_an_unchanged_save_does_not() {
         let root = std::env::temp_dir().join(format!("hyprsnow-test-{}", std::process::id()));

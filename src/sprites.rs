@@ -5,6 +5,9 @@
 
 use crate::config::SnowConfig;
 use crate::sim::Kind;
+#[cfg(windows)]
+use crate::win::image::Handle;
+#[cfg(not(windows))]
 use iced::widget::image::Handle;
 use std::f32::consts::PI;
 
@@ -118,6 +121,68 @@ fn rasterize(shape: Shape, size: u32, color: [u8; 3]) -> Vec<u8> {
             alpha /= (SAMPLES * SAMPLES) as f32;
             pixels.extend_from_slice(&color);
             pixels.push((alpha.clamp(0.0, 1.0) * 255.0).round() as u8);
+        }
+    }
+    pixels
+}
+
+#[cfg(any(windows, test))]
+pub fn icon_image(size: u32) -> Vec<u8> {
+    let rgba = badge(size);
+    let mask = (size.div_ceil(32) * 4 * size) as usize;
+    let mut bits = Vec::with_capacity(40 + rgba.len() + mask);
+    bits.extend_from_slice(&40u32.to_le_bytes());
+    bits.extend_from_slice(&(size as i32).to_le_bytes());
+    bits.extend_from_slice(&((size * 2) as i32).to_le_bytes());
+    bits.extend_from_slice(&1u16.to_le_bytes());
+    bits.extend_from_slice(&32u16.to_le_bytes());
+    bits.extend_from_slice(&[0u8; 24]);
+    for line in rgba.chunks_exact((size * 4) as usize).rev() {
+        for pixel in line.chunks_exact(4) {
+            bits.extend_from_slice(&[pixel[2], pixel[1], pixel[0], pixel[3]]);
+        }
+    }
+    bits.resize(bits.len() + mask, 0);
+    bits
+}
+
+#[cfg(any(windows, test))]
+fn star(x: f32, y: f32, size: u32) -> f32 {
+    let radius = (x * x + y * y).sqrt();
+    let sector = PI / 3.0;
+    let angle = (y.atan2(x) + sector / 2.0).rem_euclid(sector) - sector / 2.0;
+    let p = (radius * angle.cos(), radius * angle.sin().abs());
+    let pixel = 2.0 / size as f32;
+    let distance = segment_distance(p, (0.0, 0.0), (0.92, 0.0));
+    1.0 - smoothstep(pixel * 0.55, pixel * 1.25, distance)
+}
+
+#[cfg(any(windows, test))]
+fn badge(size: u32) -> Vec<u8> {
+    const SAMPLES: u32 = 3;
+    let mut pixels = Vec::with_capacity((size * size * 4) as usize);
+    for py in 0..size {
+        for px in 0..size {
+            let (mut disc, mut flake) = (0.0, 0.0);
+            for sy in 0..SAMPLES {
+                for sx in 0..SAMPLES {
+                    let u = (px as f32 + (sx as f32 + 0.5) / SAMPLES as f32) / size as f32;
+                    let v = (py as f32 + (sy as f32 + 0.5) / SAMPLES as f32) / size as f32;
+                    let (x, y) = (u * 2.0 - 1.0, v * 2.0 - 1.0);
+                    let edge = 2.0 / size as f32;
+                    disc += 1.0 - smoothstep(0.97 - edge, 0.97, (x * x + y * y).sqrt());
+                    flake += if size < 32 {
+                        star(x / 0.8, y / 0.8, size)
+                    } else {
+                        crystal(0, x / 0.82, y / 0.82, size) * 1.6
+                    };
+                }
+            }
+            let samples = (SAMPLES * SAMPLES) as f32;
+            let (disc, flake) = (disc / samples, (flake / samples).min(1.0));
+            let mix = |back: f32| ((back * (1.0 - flake) + 255.0 * flake).round()) as u8;
+            pixels.extend_from_slice(&[mix(26.0), mix(110.0), mix(214.0)]);
+            pixels.push((disc.clamp(0.0, 1.0) * 255.0).round() as u8);
         }
     }
     pixels
@@ -266,6 +331,39 @@ mod tests {
         let mut file = format!("P5\n{width} {height}\n255\n").into_bytes();
         file.extend(sheet);
         std::fs::write(path, file).unwrap();
+    }
+
+    #[test]
+    #[ignore]
+    fn dump_icon() {
+        let Ok(path) = std::env::var("RENTECSNOW_ICON") else {
+            return;
+        };
+        let sizes = [16u32, 24, 32, 48, 64, 128];
+        let images: Vec<Vec<u8>> = sizes.iter().map(|size| icon_image(*size)).collect();
+        let mut file = vec![0, 0, 1, 0];
+        file.extend_from_slice(&(sizes.len() as u16).to_le_bytes());
+        let mut offset = 6 + 16 * sizes.len();
+        for (size, image) in sizes.iter().zip(&images) {
+            file.extend_from_slice(&[*size as u8, *size as u8, 0, 0, 1, 0, 32, 0]);
+            file.extend_from_slice(&(image.len() as u32).to_le_bytes());
+            file.extend_from_slice(&(offset as u32).to_le_bytes());
+            offset += image.len();
+        }
+        for image in images {
+            file.extend(image);
+        }
+        std::fs::write(path, file).unwrap();
+    }
+
+    #[test]
+    fn icon_images_hold_a_header_pixels_and_a_mask() {
+        let image = icon_image(48);
+        assert_eq!(image.len(), 40 + 48 * 48 * 4 + 8 * 48);
+        assert_eq!(&image[..4], &40u32.to_le_bytes());
+        let center = 40 + (24 * 48 + 24) * 4;
+        assert_eq!(image[center + 3], 255);
+        assert_eq!(image[40 + 3], 0);
     }
 
     #[test]
