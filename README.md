@@ -1,58 +1,94 @@
-# hyprsnow
+# RentecSnow
 
-A snow overlay for Wayland/Hyprland. Snowflakes drift down across your screen, get pushed around by the wind, and pile
+A snow overlay for Microslop/X11 plebians. Snowflakes drift down across your screen, get pushed around by the wind, and pile
 up on top of your windows and at the bottom of the screen.
 
 https://github.com/user-attachments/assets/2a56d889-c336-48d6-a13f-fba55e9aadbb
+
+RentecSnow is a fork of [hyprsnow](https://github.com/spinualexandru/hyprsnow) by Alex Spînu with a native Windows
+version added. The Hyprland version is still in here and works as before.
+
+## Install
+
+On Windows, open your WSL terminal and run:
+
+```bash
+git clone https://github.com/RentecDerek/RentecSnow.git
+cd RentecSnow
+make install
+./RentecSnow
+```
+
+That is all. The snow keeps falling after you close the terminal.
+
+- `make install` puts `rentecsnow.exe` in `%LOCALAPPDATA%\Programs\RentecSnow`. Nothing needs administrator rights.
+  If you have Rust set up for Windows builds it compiles this checkout, see
+  [Building it yourself](#building-it-yourself). Otherwise it downloads the ready-made program from the latest
+  [release](https://github.com/RentecDerek/RentecSnow/releases/latest).
+- `./RentecSnow` starts it in the background.
+
+You need Windows 10 (version 1703 or newer) or Windows 11 on a 64-bit PC, and `make` and `curl` in WSL
+(`sudo apt install make curl`). To update later, run `git pull` and `make install` again.
+
+On Linux with Hyprland the same commands build and install the Hyprland version, see [Hyprland](#hyprland). X11 is
+not supported.
+
+### Everyday use
+
+| Command                         | What it does                                              |
+|---------------------------------|-----------------------------------------------------------|
+| `./RentecSnow`                  | Start the snow in the background.                         |
+| `./RentecSnow stop`             | Stop it.                                                  |
+| `./RentecSnow restart`          | Stop it and start it again.                               |
+| `./RentecSnow status`           | Say whether it is running.                                |
+| `./RentecSnow autostart on`     | Start it every time you sign in to Windows. `off` undoes. |
+| `./RentecSnow --intensity 8`    | Start it with [options](#options).                        |
+| `make uninstall`                | Stop it and remove it again.                              |
+
+On Windows there is also a snowflake icon in the notification area, possibly under the `^` overflow arrow.
+Right-click it to pause the snow, make it start with Windows, open the settings, or quit.
 
 ## What it does
 
 - **Depth.** Far flakes are small, dim and slow. Near ones are large and bright, and a few pass close enough to be out
   of focus. Larger flakes are drawn as six-armed crystals that turn as they fall.
-- **Layers.** Set `layer = "both"` to see distant flakes behind windows while nearby flakes fall in front. Both layers
-  share the configured flake count. Only nearby flakes settle on windows and the ground.
 - **Wind.** Each flake flutters on its own, and all of them follow gusts that sweep across the screen and small eddies
   that make them wander. You can add a steady wind on top.
-- **Accumulation.** Snow builds up on the top edge of every visible window and on the ground. It slumps when it gets too
-  steep, melts slowly, and falls off when the window moves or closes. Set `window_collision = false` to let the snow
-  fall past windows and only pile up on the ground.
+- **Accumulation.** Snow builds up on the top edge of every visible window, on the taskbar and on the ground. It slumps
+  when it gets too steep, melts slowly, and falls off when the window moves or closes. Set `window_collision = false`
+  to let the snow fall past windows and only pile up on the ground.
 - **Pointer.** Flakes steer around the mouse pointer, and sweeping the pointer through lying snow knocks it off.
+- **In front or behind.** `layer = "overlay"`, the default, snows in front of your windows. `layer = "background"`
+  keeps the snow on the desktop behind them, where it still settles on top of each window. On Hyprland,
+  `layer = "both"` shows distant flakes behind windows and nearby flakes in front.
 - **Monitors.** Every monitor gets its own snow, at its own scale. Monitors can be plugged in and out while it runs.
-- **Fullscreen.** The snow fades out on a monitor that shows a fullscreen window, and comes back afterwards. With every
-  monitor in fullscreen, hyprsnow stops drawing and sleeps.
+- **Quiet when it should be.** The snow fades out on a monitor that shows a fullscreen window and comes back
+  afterwards. On Windows it also stops drawing while the screen is locked or the display is off.
+- **Out of the way.** Clicks go straight through the snow to whatever is underneath.
 
-## Quickstart
+## Settings
 
-```bash
-cargo run --release
+Every setting lives in one small Lua file that returns a table:
+
+- **Windows:** `%APPDATA%\RentecSnow\rentecsnow.lua`. Pick `Settings...` from the tray icon and it opens in Notepad
+  with every option listed.
+- **Hyprland:** `~/.config/hypr/hyprsnow.lua`, the same file hyprsnow reads.
+
+```lua
+return {
+    intensity = 5,
+    wind = 15.0,
+    color = "#eaf4ff",
+    pile_height = 12.0,
+}
 ```
 
-## Installation
+All keys are optional, and missing keys use the defaults listed under [Options](#options). Save the file and the snow
+changes right away. If the file has a mistake, the previous settings stay in effect; on Windows a notification says
+what is wrong, on Hyprland the error is printed.
 
-```bash
-cargo build --release
-cp target/release/hyprsnow ~/.local/bin/
-```
-
-OR
-
-```
-cargo install hyprsnow
-```
-
-OR
-
-```
-cargo install --path .
-```
-
-To start it with Hyprland, add `hyprsnow` to your autostart.
-
-## Usage
-
-```bash
-hyprsnow [OPTIONS]
-```
+The file is plain Lua, so you can use variables, loops, `os.getenv`, and so on. Command line options override the
+file, and keep overriding it after a reload.
 
 ### Options
 
@@ -80,46 +116,10 @@ for example `pile_height` is `--pile-height`.
 | `cursor`             | `--no-cursor`             | `true`      | Let the mouse pointer push flakes around and knock snow off.                            |
 | `cursor_radius`      |                           | `80.0`      | How far from the pointer flakes react, in pixels.                                       |
 | `fps`                | `--fps <int>`             | `60`        | Frames per second. 0 follows the refresh rate of the monitor.                           |
-| `layer`              | `--layer <name>`          | `"overlay"` | `overlay` or `top` in front, `bottom` or `background` behind, `both` on both sides.    |
+| `layer`              | `--layer <name>`          | `"overlay"` | `overlay` or `top` in front, `bottom` or `background` behind, `both` on both sides (Hyprland only). |
 | `show_on_fullscreen` | `--show-on-fullscreen`    | `false`     | Keep snowing over fullscreen windows.                                                   |
-| `monitors`           | `--monitor <name...>`     | all         | Only snow on these outputs, for example `{ "DP-1" }`. See `hyprctl monitors`.           |
+| `monitors`           | `--monitor <name...>`     | all         | Only snow on these monitors: `{ "DISPLAY1" }` on Windows, `{ "DP-1" }` on Hyprland.     |
 | `image_paths`        | `--image-path <path...>`  | none        | Images to use as snowflakes instead of the built-in ones. Use a transparent background. |
-
-## Configuration
-
-hyprsnow is configured in Lua, like Hyprland. Create `~/.config/hypr/hyprsnow.lua` and return a table:
-
-```lua
-return {
-    intensity = 5,
-    size_min = 2.0,
-    size_max = 5.0,
-    speed_min = 30.0,
-    speed_max = 80.0,
-    drift = 20.0,
-    wind = 15.0,
-    gusts = 1.0,
-    color = "#eaf4ff",
-    pile_height = 12.0,
-    max_opacity = 1.0,
-}
-```
-
-All keys are optional. Missing keys use the defaults listed under [Options](#options). The file is plain Lua, so you can
-use variables, loops, `os.getenv`, and so on:
-
-```lua
-local flakes = os.getenv("HOME") .. "/Pictures/flakes"
-
-return {
-    intensity = 4,
-    image_paths = { flakes .. "/small.png", flakes .. "/big.png" },
-}
-```
-
-The config is reloaded when the file changes. If an edit has an error, hyprsnow prints it and keeps the previous config.
-
-Command line flags override the config file, and keep overriding it after a reload.
 
 ### Some looks to try
 
@@ -138,37 +138,59 @@ return { intensity = 10, wind = 220, gusts = 2, speed_min = 60, speed_max = 140,
 return { depth = 0, crystals = false, gusts = 0, turbulence = 0, pile_height = 0, cursor = false }
 ```
 
-### Migrating from `hyprsnow.conf`
+## Windows notes
 
-The old hyprlang `hyprsnow.conf` is no longer read. Move the values out of the `general { }` block into the returned
-table, and replace the repeated `image_path = ...` lines with a single `image_paths = { ... }` list.
+- **Monitors.** `monitors` takes Windows display names such as `{ "DISPLAY1" }`, or positions counted from the left
+  such as `{ "2" }`.
+- **Taskbar.** Snow settles on top of the taskbar. An auto-hiding taskbar slides up over the snow on the ground.
+- **Without WSL.** `rentecsnow.exe` is a normal Windows program with no dependencies. You can download it from the
+  [releases](https://github.com/RentecDerek/RentecSnow/releases/latest) page and double-click it.
+  `rentecsnow.exe --quit` stops it, and `rentecsnow.exe --help` lists the options.
+- **Tested on** Windows 11 with one monitor at 100% scaling. More than one monitor, scaled displays and Windows 10
+  should work but have not been tried yet.
 
-## Hyprland Integration
+## Hyprland
 
-hyprsnow reads the monitors and windows from Hyprland's IPC sockets. It reacts to Hyprland's events, and also checks a
-few times a second, so it keeps up when you drag or resize a window with the mouse.
+`make install` builds with Cargo and copies `rentecsnow` to `~/.local/bin`. You need Rust and `libxkbcommon`
+(`libxkbcommon` on Arch, `libxkbcommon-dev` on Debian/Ubuntu). To start it with Hyprland, add
+`exec-once = rentecsnow` to your autostart.
 
-Unless `window_collision` is off, snow settles on the part of a window's top edge that you can actually see. An edge
-that is covered by a floating window or sits on a hidden workspace collects nothing, but keeps the snow it already had
-for when it comes back. The ledge follows your `general:border_size` and `decoration:rounding`.
+It reads the monitors and windows from Hyprland's IPC sockets. It reacts to Hyprland's events, and also checks a few
+times a second, so it keeps up when you drag or resize a window with the mouse. The ledge on each window follows your
+`general:border_size` and `decoration:rounding`.
 
-On a compositor other than Hyprland, hyprsnow still snows on the active output and piles snow at the bottom of the
+On a Wayland compositor other than Hyprland it still snows on the active output and piles snow at the bottom of the
 screen, as long as the compositor supports the layer shell protocol. There are no window ledges, no pointer effects and
 no fullscreen detection there.
 
 ## Performance
 
-hyprsnow redraws the whole overlay every frame, so it is never free. On a 2560x1600 laptop panel at the default 60 fps
-it uses about 7% of one CPU core. Lower `fps` to trade smoothness for battery: 30 uses a little over half of that. Battery
-impact has not been measured.
+The whole overlay is redrawn every frame, so it is never free. Lower `fps` to trade smoothness for battery.
 
-On a 1920×1080 headless Hyprland output at scale 1, the release build used 5.7% of one CPU core with
-`--layer overlay` and 6.5% with `--layer both`. Each figure averages two 12-second samples of the hyprsnow
-process at the default intensity and 60 fps. GPU and compositor time are outside this measurement.
+- **Windows:** on a 1440x2560 monitor at the default intensity, about 6% of one CPU core at 60 fps and about 3% at
+  30 fps, measured on an Intel Core 7 240H with integrated graphics.
+- **Hyprland:** on a 2560x1600 laptop panel at 60 fps, about 7% of one CPU core. 30 fps uses a little over half of
+  that.
 
-## Dependencies
+GPU and compositor time are outside these measurements, and battery impact has not been measured.
 
-- Hyprland
-- Rust
-- libxkbcommon (build-time, e.g. `libxkbcommon` on Arch, `libxkbcommon-dev` on Debian/Ubuntu)
+## Building it yourself
 
+`make install` builds from source when it finds the tools, so this is only needed once.
+
+For the Windows program, in WSL or on Linux:
+
+```bash
+curl https://sh.rustup.rs -sSf | sh
+rustup target add x86_64-pc-windows-gnu
+sudo apt install mingw-w64            # or: sudo pacman -S mingw-w64-gcc
+cargo build --release --target x86_64-pc-windows-gnu
+```
+
+The result is `target/x86_64-pc-windows-gnu/release/rentecsnow.exe`.
+
+For Hyprland, `cargo build --release` gives `target/release/rentecsnow`.
+
+## License
+
+MIT, like hyprsnow. See [LICENSE](LICENSE).
