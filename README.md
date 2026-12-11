@@ -19,16 +19,19 @@ make install
 ./RentecSnow
 ```
 
-That is all. The snow keeps falling after you close the terminal.
+That is all. Merry Christmas! (the snow keeps falling after you close the terminal)
 
-- `make install` puts `rentecsnow.exe` in `%LOCALAPPDATA%\Programs\RentecSnow`. Nothing needs administrator rights.
-  If you have Rust set up for Windows builds it compiles this checkout, see
-  [Building it yourself](#building-it-yourself). Otherwise it downloads the ready-made program from the latest
-  [release](https://github.com/RentecDerek/RentecSnow/releases/latest).
+- `make install` builds `rentecsnow.exe` from this checkout and puts it in `%LOCALAPPDATA%\Programs\RentecSnow`.
+  Whatever is missing for the build it sets up first: Rust (through rustup, into your home directory), and a C compiler
+  and the Windows cross-compiler through your package manager, which may ask for your sudo password. Nothing on the
+  Windows side needs administrator rights.
 - `./RentecSnow` starts it in the background.
 
-You need Windows 10 (version 1703 or newer) or Windows 11 on a 64-bit PC, and `make` and `curl` in WSL
-(`sudo apt install make curl`). To update later, run `git pull` and `make install` again.
+The first `make install` takes a few minutes and about 2 GB of disk, most of it Rust. After that it takes seconds.
+To update later, run `git pull` and `make install` again.
+
+You need Windows 10 (version 1703 or newer) or Windows 11 on a 64-bit PC, and `git` and `make` in WSL
+(`sudo apt install git make`).
 
 On Linux with Hyprland the same commands build and install the Hyprland version, see [Hyprland](#hyprland). X11 is
 not supported.
@@ -143,16 +146,16 @@ return { depth = 0, crystals = false, gusts = 0, turbulence = 0, pile_height = 0
 - **Monitors.** `monitors` takes Windows display names such as `{ "DISPLAY1" }`, or positions counted from the left
   such as `{ "2" }`.
 - **Taskbar.** Snow settles on top of the taskbar. An auto-hiding taskbar slides up over the snow on the ground.
-- **Without WSL.** `rentecsnow.exe` is a normal Windows program with no dependencies. You can download it from the
-  [releases](https://github.com/RentecDerek/RentecSnow/releases/latest) page and double-click it.
-  `rentecsnow.exe --quit` stops it, and `rentecsnow.exe --help` lists the options.
+- **Without WSL.** `rentecsnow.exe` is a normal Windows program with no dependencies. Copy it from
+  `%LOCALAPPDATA%\Programs\RentecSnow` to any other PC and double-click it. `rentecsnow.exe --quit` stops it, and
+  `rentecsnow.exe --help` lists the options.
 - **Tested on** Windows 11 with one monitor at 100% scaling. More than one monitor, scaled displays and Windows 10
   should work but have not been tried yet.
 
 ## Hyprland
 
-`make install` builds with Cargo and copies `rentecsnow` to `~/.local/bin`. You need Rust and `libxkbcommon`
-(`libxkbcommon` on Arch, `libxkbcommon-dev` on Debian/Ubuntu). To start it with Hyprland, add
+`make install` builds with Cargo and copies `rentecsnow` to `~/.local/bin`. It installs Rust if you have none. You
+also need `libxkbcommon` (`libxkbcommon` on Arch, `libxkbcommon-dev` on Debian/Ubuntu). To start it with Hyprland, add
 `exec-once = rentecsnow` to your autostart.
 
 It reads the monitors and windows from Hyprland's IPC sockets. It reacts to Hyprland's events, and also checks a few
@@ -176,21 +179,19 @@ GPU and compositor time are outside these measurements, and battery impact has n
 
 ## Building it yourself
 
-`make install` builds from source when it finds the tools, so this is only needed once.
-
-For the Windows program, in WSL or on Linux:
+`make install` does all of this for you. By hand, the Windows program is cross-built in WSL or on Linux:
 
 ```bash
 curl https://sh.rustup.rs -sSf | sh
 rustup target add x86_64-pc-windows-gnu
-sudo apt install mingw-w64            # or: sudo pacman -S mingw-w64-gcc
+sudo apt install gcc gcc-mingw-w64-x86-64     # or: sudo pacman -S gcc mingw-w64-gcc
 cargo build --release --target x86_64-pc-windows-gnu
 ```
 
-The result is `target/x86_64-pc-windows-gnu/release/rentecsnow.exe`.
+The result is `target/x86_64-pc-windows-gnu/release/rentecsnow.exe`. `make build` does the same without installing.
 
 For Hyprland, `cargo build --release` gives `target/release/rentecsnow`.
 
 ## License
 
-MIT, like hyprsnow. See [LICENSE](LICENSE).
+MIT (duh), like hyprsnow. See [LICENSE](LICENSE).
