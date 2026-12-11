@@ -10,7 +10,30 @@ version added. The Hyprland version is still in here and works as before.
 
 ## Install
 
-On Windows, open your WSL terminal and run:
+On Windows, open your WSL terminal and paste this:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/RentecDerek/RentecSnow/main/install.sh | bash
+```
+
+That is all. Merry Christmas! (the snow keeps falling after you close the terminal)
+
+The command downloads this repository into `~/.local/share/rentecsnow`, builds `rentecsnow.exe`, puts it in
+`%LOCALAPPDATA%\Programs\RentecSnow` and starts it. Whatever is missing for the build it sets up first: Rust
+(through rustup, into your home directory), and a C compiler and the Windows cross-compiler through your package
+manager, which may ask for your sudo password. Nothing on the Windows side needs administrator rights.
+
+The first install takes a few minutes and about 2 GB of disk, most of it Rust. To update later, run the same command
+again; that takes seconds.
+
+You need Windows 10 (version 1703 or newer) or Windows 11 on a 64-bit PC, with WSL.
+
+It also adds a `RentecSnow` command to `~/.local/bin` for the commands below. If your shell does not find it, open a
+new terminal or call it as `~/.local/bin/RentecSnow`.
+
+### From a clone
+
+If you would rather have the source in front of you:
 
 ```bash
 git clone https://github.com/RentecDerek/RentecSnow.git
@@ -19,34 +42,24 @@ make install
 ./RentecSnow
 ```
 
-That is all. Merry Christmas! (the snow keeps falling after you close the terminal)
+`make install` does the same build and install from your checkout, and `./RentecSnow` is the same command as above.
 
-- `make install` builds `rentecsnow.exe` from this checkout and puts it in `%LOCALAPPDATA%\Programs\RentecSnow`.
-  Whatever is missing for the build it sets up first: Rust (through rustup, into your home directory), and a C compiler
-  and the Windows cross-compiler through your package manager, which may ask for your sudo password. Nothing on the
-  Windows side needs administrator rights.
-- `./RentecSnow` starts it in the background.
-
-The first `make install` takes a few minutes and about 2 GB of disk, most of it Rust. After that it takes seconds.
-To update later, run `git pull` and `make install` again.
-
-You need Windows 10 (version 1703 or newer) or Windows 11 on a 64-bit PC, and `git` and `make` in WSL
-(`sudo apt install git make`).
-
-On Linux with Hyprland the same commands build and install the Hyprland version, see [Hyprland](#hyprland). X11 is
-not supported.
+On Linux with Hyprland both ways build and install the Hyprland version, see [Hyprland](#hyprland). X11 is not
+supported.
 
 ### Everyday use
 
 | Command                         | What it does                                              |
 |---------------------------------|-----------------------------------------------------------|
-| `./RentecSnow`                  | Start the snow in the background.                         |
-| `./RentecSnow stop`             | Stop it.                                                  |
-| `./RentecSnow restart`          | Stop it and start it again.                               |
-| `./RentecSnow status`           | Say whether it is running.                                |
-| `./RentecSnow autostart on`     | Start it every time you sign in to Windows. `off` undoes. |
-| `./RentecSnow --intensity 8`    | Start it with [options](#options).                        |
-| `make uninstall`                | Stop it and remove it again.                              |
+| `RentecSnow`                    | Start the snow in the background.                         |
+| `RentecSnow stop`               | Stop it.                                                  |
+| `RentecSnow restart`            | Stop it and start it again.                               |
+| `RentecSnow status`             | Say whether it is running.                                |
+| `RentecSnow autostart on`       | Start it every time you sign in to Windows. `off` undoes. |
+| `RentecSnow --intensity 8`      | Start it with [options](#options).                        |
+| `RentecSnow uninstall`          | Stop it and remove it again.                              |
+
+From a clone these are `./RentecSnow`, `./RentecSnow stop` and so on.
 
 On Windows there is also a snowflake icon in the notification area, possibly under the `^` overflow arrow.
 Right-click it to pause the snow, make it start with Windows, open the settings, or quit.
