@@ -10,30 +10,42 @@ version added. The Hyprland version is still in here and works as before.
 
 ## Install
 
-On Windows, open your WSL terminal and paste this:
+On Windows, open PowerShell and paste this:
+
+```powershell
+irm https://raw.githubusercontent.com/RentecDerek/RentecSnow/main/install.ps1 | iex
+```
+
+That is all. Merry Christmas! (the snow keeps falling after you close the terminal)
+
+The command downloads the ready-made `rentecsnow.exe` from the latest
+[release](https://github.com/RentecDerek/RentecSnow/releases/latest), puts it in `%LOCALAPPDATA%\Programs\RentecSnow`
+and starts it. It takes a few seconds and needs no administrator rights, no WSL and no other software. Run it again
+to update. You need Windows 10 (version 1703 or newer) or Windows 11 on a 64-bit PC.
+
+A snowflake icon appears in the notification area, possibly under the `^` overflow arrow. Right-click it to pause the
+snow, make it start with Windows, open the settings, or quit.
+
+### From WSL, built from source
+
+If you live in WSL, this builds the program from the current source instead of downloading it:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/RentecDerek/RentecSnow/main/install.sh | bash
 ```
 
-That is all. Merry Christmas! (the snow keeps falling after you close the terminal)
+It downloads this repository into `~/.local/share/rentecsnow`, builds `rentecsnow.exe`, installs it in the same place
+as above and starts it. Whatever is missing for the build it sets up first: Rust (through rustup, into your home
+directory), and a C compiler and the Windows cross-compiler through your package manager, which may ask for your sudo
+password. The first install takes a few minutes and about 2 GB of disk, most of it Rust. Run it again to update; that
+takes seconds.
 
-The command downloads this repository into `~/.local/share/rentecsnow`, builds `rentecsnow.exe`, puts it in
-`%LOCALAPPDATA%\Programs\RentecSnow` and starts it. Whatever is missing for the build it sets up first: Rust
-(through rustup, into your home directory), and a C compiler and the Windows cross-compiler through your package
-manager, which may ask for your sudo password. Nothing on the Windows side needs administrator rights.
-
-The first install takes a few minutes and about 2 GB of disk, most of it Rust. To update later, run the same command
-again; that takes seconds.
-
-You need Windows 10 (version 1703 or newer) or Windows 11 on a 64-bit PC, with WSL.
-
-It also adds a `RentecSnow` command to `~/.local/bin` for the commands below. If your shell does not find it, open a
-new terminal or call it as `~/.local/bin/RentecSnow`.
+It also adds a `RentecSnow` command to `~/.local/bin`, see [Everyday use](#everyday-use). If your shell does not find
+it, open a new terminal or call it as `~/.local/bin/RentecSnow`.
 
 ### From a clone
 
-If you would rather have the source in front of you:
+If you would rather have the source in front of you, in WSL:
 
 ```bash
 git clone https://github.com/RentecDerek/RentecSnow.git
@@ -44,8 +56,8 @@ make install
 
 `make install` does the same build and install from your checkout, and `./RentecSnow` is the same command as above.
 
-On Linux with Hyprland both ways build and install the Hyprland version, see [Hyprland](#hyprland). X11 is not
-supported.
+On Linux with Hyprland the last two ways build and install the Hyprland version, see [Hyprland](#hyprland). X11 is
+not supported.
 
 ### Everyday use
 
@@ -61,8 +73,10 @@ supported.
 
 From a clone these are `./RentecSnow`, `./RentecSnow stop` and so on.
 
-On Windows there is also a snowflake icon in the notification area, possibly under the `^` overflow arrow.
-Right-click it to pause the snow, make it start with Windows, open the settings, or quit.
+These come with the WSL installs. However you installed it, the tray icon does the same, and so does the program
+itself: `rentecsnow.exe --quit` stops it, `rentecsnow.exe --start-with-windows on` makes it start when you sign in.
+
+To remove a PowerShell install, quit it from the tray icon and delete `%LOCALAPPDATA%\Programs\RentecSnow`.
 
 ## What it does
 
@@ -159,8 +173,8 @@ return { depth = 0, crystals = false, gusts = 0, turbulence = 0, pile_height = 0
 - **Monitors.** `monitors` takes Windows display names such as `{ "DISPLAY1" }`, or positions counted from the left
   such as `{ "2" }`.
 - **Taskbar.** Snow settles on top of the taskbar. An auto-hiding taskbar slides up over the snow on the ground.
-- **Without WSL.** `rentecsnow.exe` is a normal Windows program with no dependencies. Copy it from
-  `%LOCALAPPDATA%\Programs\RentecSnow` to any other PC and double-click it. `rentecsnow.exe --quit` stops it, and
+- **Just the program.** `rentecsnow.exe` is a normal Windows program with no dependencies. You can also download it
+  from the [releases](https://github.com/RentecDerek/RentecSnow/releases/latest) page and double-click it.
   `rentecsnow.exe --help` lists the options.
 - **Tested on** Windows 11 with one monitor at 100% scaling. More than one monitor, scaled displays and Windows 10
   should work but have not been tried yet.
