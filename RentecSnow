@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+. "$root/scripts/common.sh"
+
+usage() {
+    cat <<'TEXT'
+Usage: ./RentecSnow [command] [options]
+
+  ./RentecSnow                 start the snow in the background
+  ./RentecSnow stop            stop it
+  ./RentecSnow restart         stop it and start it again
+  ./RentecSnow status          say whether it is running
+  ./RentecSnow autostart on    start it every time you sign in to Windows
+  ./RentecSnow autostart off   stop doing that
+  ./RentecSnow --intensity 8   start it with options, see ./RentecSnow --help
+
+It keeps running after you close this terminal. On Windows it also has an icon in
+the notification area, right-click it for pause, settings and quit.
+TEXT
+}
+
+find_program() {
+    local name candidate
+    name=$(program_name)
+    for candidate in "$(install_dir)/$name" \
+        "$root/target/$WINDOWS_TARGET/release/$name" \
+        "$root/target/release/$name"; do
+        if [ -f "$candidate" ]; then
+            echo "$candidate"
+            return
+        fi
+    done
+    die "not installed yet, run: make install"
+}
+
+case "$PLATFORM" in
+wsl) wsl_setup ;;
+windows) windows_setup ;;
+linux) ;;
+*) die "this system is not supported, RentecSnow runs on Windows and on Hyprland" ;;
+esac
+
+command=${1:-start}
+case "$command" in
+help)
+    usage
+    ;;
+-h | --help | -V | --version)
+    usage
+    echo
+    run_program "$(find_program)" "$@"
+    ;;
+status)
+    if is_running; then
+        say "running"
+    else
+        say "not running"
+        exit 1
+    fi
+    ;;
+stop)
+    if is_running; then
+        stop_program "$(find_program)" || die "could not stop it"
+        say "stopped"
+    else
+        say "not running"
+    fi
+    ;;
+autostart)
+    [ "$PLATFORM" != linux ] || die "on Hyprland, add 'exec-once = rentecsnow' to your autostart instead"
+    case "${2:-}" in
+    on | off) ;;
+    *) die "use: ./RentecSnow autostart on, or ./RentecSnow autostart off" ;;
+    esac
+    run_program "$(find_program)" --start-with-windows "$2"
+    say "start with Windows is $2"
+    ;;
+start | restart | -*)
+    program=$(find_program)
+    case "$command" in
+    start | restart) [ $# -eq 0 ] || shift ;;
+    esac
+    if [ "$command" = start ] && [ $# -eq 0 ] && is_running; then
+        say "already running"
+        exit 0
+    fi
+    if is_running; then
+        stop_program "$program" || die "could not stop the running RentecSnow"
+    fi
+    start_program "$program" "$@"
+    sleep 1
+    is_running || die "it did not start"
+    say "running in the background"
+    ;;
+*)
+    usage >&2
+    exit 2
+    ;;
+esac
