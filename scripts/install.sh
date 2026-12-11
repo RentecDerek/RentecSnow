@@ -170,6 +170,16 @@ uninstall() {
     linux) rm -f "$program" ;;
     esac
     say "removed $program"
+
+    local link="$HOME/.local/bin/RentecSnow" managed="${XDG_DATA_HOME:-$HOME/.local/share}/rentecsnow"
+    if [ -L "$link" ] && [ "$(readlink -f "$link")" = "$root/RentecSnow" ]; then
+        rm -f "$link"
+    fi
+    if [ "$root" = "$managed/source" ]; then
+        cd /
+        rm -rf "$managed"
+        say "removed $managed"
+    fi
 }
 
 case "${1:-install}" in

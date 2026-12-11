@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+root=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 . "$root/scripts/common.sh"
 
 usage() {
@@ -15,6 +15,7 @@ Usage: ./RentecSnow [command] [options]
   ./RentecSnow autostart on    start it every time you sign in to Windows
   ./RentecSnow autostart off   stop doing that
   ./RentecSnow --intensity 8   start it with options, see ./RentecSnow --help
+  ./RentecSnow uninstall       stop it and remove it
 
 It keeps running after you close this terminal. On Windows it also has an icon in
 the notification area, right-click it for pause, settings and quit.
@@ -67,6 +68,9 @@ stop)
     else
         say "not running"
     fi
+    ;;
+uninstall)
+    exec bash "$root/scripts/install.sh" uninstall
     ;;
 autostart)
     [ "$PLATFORM" != linux ] || die "on Hyprland, add 'exec-once = rentecsnow' to your autostart instead"
