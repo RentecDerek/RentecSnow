@@ -3,7 +3,7 @@
 A snow overlay for Microslop/X11 plebians. Snowflakes drift down across your screen, get pushed around by the wind, and pile
 up on top of your windows and at the bottom of the screen.
 
-https://github.com/user-attachments/assets/2a56d889-c336-48d6-a13f-fba55e9aadbb
+<p align="center"><img src="assets/demo.webp" width="360" alt="RentecSnow on a Windows desktop: snow falls, settles on top of two windows and drops off when one of them closes"></p>
 
 RentecSnow is a fork of [hyprsnow](https://github.com/spinualexandru/hyprsnow) by Alex Spînu with a native Windows
 version added. The Hyprland version is still in here and works as before.
